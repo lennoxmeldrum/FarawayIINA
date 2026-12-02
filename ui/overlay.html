@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* Over the picture: always the dark glass, whatever IINA's appearance. */
+  html, body { background: transparent; margin: 0; height: 100%; overflow: hidden; color: #eef3fa; }
+  :root { --text: #eef3fa; --text2: #c4d0df; --text3: #93a3b8; --line: rgba(255,255,255,0.14); --amber: #ffb454; --chip: rgba(255,255,255,0.12); --live: #ff5a5f; }
+  .banner {
+    position: absolute; left: 28px; right: 28px; bottom: 76px; max-width: 760px; display: flex; gap: 16px; align-items: center;
+    padding: 14px 18px; border-radius: 16px; background: rgba(7, 12, 22, 0.78); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.45); transition: opacity 0.35s, transform 0.35s;
+  }
+  .banner.gone { opacity: 0; transform: translateY(12px); }
+  .banner .logo { width: 112px; height: 64px; }
+  .banner .t { flex: 1; min-width: 0; }
+  .banner .top { display: flex; align-items: baseline; gap: 10px; }
+  .banner .top b { font-size: 19px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .banner .top span { font-size: 12px; color: var(--text3); white-space: nowrap; }
+  .banner .now { display: flex; gap: 10px; align-items: baseline; margin-top: 5px; font-size: 14px; }
+  .banner .now em { font-style: normal; font-size: 10.5px; font-weight: 750; letter-spacing: 0.1em; color: var(--amber); }
+  .banner .now .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .banner .now .left { font-size: 12px; color: var(--text3); white-space: nowrap; }
+  .banner .bar { margin: 6px 0 4px; background: rgba(255,255,255,0.16); }
+  .banner .next { font-size: 12.5px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .banner .next em { font-style: normal; font-size: 10.5px; font-weight: 750; letter-spacing: 0.1em; color: var(--text3); margin-right: 8px; }
+  .offair {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 360px; text-align: center; padding: 22px 22px 18px;
+    border-radius: 18px; background: rgba(7, 12, 22, 0.86); -webkit-backdrop-filter: blur(18px); box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  .offair b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .offair p { color: var(--text2); font-size: 12.5px; margin: 0 0 14px; }
+  .offair .btn { background: rgba(255,255,255,0.12); color: #eef3fa; margin: 0 3px; }
+  .offair .btn.primary { background: var(--amber); color: #1a1205; }
+  .radio { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%); width: min(460px, 80%); text-align: center; }
+  .radio .logo { width: 132px; height: 132px; margin: 0 auto 16px; border-radius: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+  .radio .logo .initials { font-size: 40px; }
+  .radio b { display: block; font-size: 22px; letter-spacing: -0.01em; }
+  .radio .where { color: var(--text3); font-size: 13px; margin-top: 3px; }
+  .radio .song { margin-top: 18px; font-size: 15px; color: var(--text2); }
+  .radio .song em { display: block; font-style: normal; font-size: 10.5px; font-weight: 750; letter-spacing: 0.12em; color: var(--amber); margin-bottom: 4px; }
+  .radio .bars { display: inline-flex; gap: 3px; height: 14px; align-items: flex-end; margin-top: 16px; }
+  .radio .bars i { width: 3px; background: var(--amber); border-radius: 2px; animation: eq 1s ease-in-out infinite; }
+  .radio .bars i:nth-child(2) { animation-delay: -0.3s; } .radio .bars i:nth-child(3) { animation-delay: -0.6s; } .radio .bars i:nth-child(4) { animation-delay: -0.15s; }
+  .radio.loading .bars i { animation: none; height: 3px; opacity: 0.5; }
+  @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 14px; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="radio" class="radio" hidden></div>
+<div id="banner" class="banner gone"></div>
+<div id="offair" class="offair" hidden>
+  <b>Not on air right now</b>
+  <p id="offname">None of this channel's streams answered.</p>
+  <button class="btn primary" data-clickable data-act="retry">Try again</button>
+  <button class="btn" data-clickable data-act="next">Next channel</button>
+</div>
+<script src="common.js"></script>
+<script>
+/* global F */
+const esc = F.esc;
+const $b = document.getElementById("banner"), $o = document.getElementById("offair");
+
+F.on("banner", (d) => {
+  const t = Date.now();
+  let lines;
+  if (d.kind === "tv") {
+    const [now, next] = F.nowNext(d.progs, t);
+    lines = now ? `<div class="now"><em>NOW</em><span class="title">${esc(now.t)}</span><span class="left">${F.time(now.s)}–${F.time(now.e)} · ${F.minutesLeft(now, t)}</span></div>
+      <div class="bar"><i style="width:${Math.round(F.progress(now, t) * 100)}%"></i></div>${next ? `<div class="next"><em>NEXT</em>${F.time(next.s)} · ${esc(next.t)}</div>` : ""}`
+      : `<div class="next" style="margin-top:6px">${d.ranOut ? "No guide right now" : d.progs ? "Nothing listed now" : "No guide for this channel"}</div>`;
+  } else {
+    lines = `<div class="now"><em>ON AIR</em><span class="title">${esc(d.title || "Radio")}</span></div>`;
+  }
+  const where = [d.flag, d.tz ? F.clock(d.tz) : "", d.height ? (d.height >= 2000 ? "4K" : d.height + "p") : "", d.pos].filter(Boolean).join(" · ");
+  $b.innerHTML = `${F.logo(d.logo, d.name)}<div class="t"><div class="top"><b>${esc(d.name)}</b><span>${esc(where)}</span></div>${lines}</div>`;
+  $b.classList.remove("gone");
+});
+F.on("hide-banner", () => $b.classList.add("gone"));
+const $r = document.getElementById("radio");
+F.on("radio", (d) => {
+  $r.className = "radio" + (d.phase === "playing" ? "" : " loading");
+  $r.innerHTML = `${F.logo(d.logo, d.name)}<b>${esc(d.name)}</b><div class="where">${d.flag || ""} ${esc(d.where || "")}${d.tz ? " · " + F.clock(d.tz) : ""}${d.genres.length ? " · " + esc(d.genres.join(", ")) : ""}</div>
+    <div class="song"><em>${d.phase === "loading" ? "TUNING IN" : d.phase === "off-air" ? "NOT ON AIR" : "ON AIR"}</em>${d.title ? esc(d.title) : d.phase === "playing" ? "The station doesn't say what's playing" : ""}</div>
+    <div class="bars"><i></i><i></i><i></i><i></i></div>`;
+  $r.hidden = d.phase === "off-air";
+});
+F.on("hide-radio", () => { $r.hidden = true; });
+F.on("off-air", (d) => { document.getElementById("offname").textContent = `None of ${d.name}'s streams answered. It may be off for the night, or only on air in its own country.`; $o.hidden = false; });
+F.on("hide-off-air", () => { $o.hidden = true; });
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (el) F.send(el.dataset.act);
+});
+F.send("ready");
+</script>
+</body>
+</html>

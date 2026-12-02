@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Faraway</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="window.css">
+</head>
+<body>
+<nav id="rail">
+  <div class="brand">
+    <img src="icon.svg" alt="">
+    <div><b>Faraway</b><span>Live TV and radio</span></div>
+  </div>
+  <button data-go="favourites"><svg></svg><span>Favourites</span></button>
+  <button data-go="tv"><svg></svg><span>TV</span></button>
+  <button data-go="radio"><svg></svg><span>Radio</span></button>
+  <button data-go="search"><svg></svg><span>Search</span></button>
+  <button data-go="surprise"><svg></svg><span>Surprise me</span></button>
+  <div class="grow"></div>
+  <div id="status" class="faint"></div>
+  <button data-go="settings"><svg></svg><span>Settings</span></button>
+</nav>
+<main>
+  <div id="view"></div>
+  <div id="nowbar" hidden></div>
+</main>
+<div id="tip" hidden></div>
+<script src="common.js"></script>
+<script src="window.js"></script>
+</body>
+</html>

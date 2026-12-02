@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>
+  html, body { background: transparent; }
+  body { padding: 12px 12px 20px; user-select: none; -webkit-user-select: none; cursor: default; }
+  .who { display: flex; gap: 10px; align-items: center; }
+  .who .logo { width: 84px; height: 48px; }
+  .who .t { flex: 1; min-width: 0; }
+  .who b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who .muted { font-size: 11.5px; }
+  .meta { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0 2px; }
+  .state { font-size: 11.5px; color: var(--text2); margin-top: 6px; }
+  .state .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); margin-right: 5px; }
+  .state .dot.loading { background: var(--amber); }
+  .state .dot.off { background: var(--live); }
+  .seg { display: flex; margin: 12px 0 10px; }
+  .seg button { flex: 1; }
+  .now { padding: 10px; border-radius: 10px; background: var(--surface2); }
+  .now b { display: block; font-size: 13.5px; margin: 2px 0 4px; }
+  .now .d { font-size: 11.5px; color: var(--text2); margin-top: 5px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .now .row { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-top: 5px; }
+  .nextp { font-size: 12px; margin: 8px 2px 0; color: var(--text2); }
+  .day { margin-top: 12px; }
+  .day .p { display: flex; gap: 8px; padding: 5px 2px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .day .p span { width: 62px; flex: none; color: var(--text3); font-variant-numeric: tabular-nums; }
+  .day .p.past { opacity: 0.45; }
+  .day .p.cur { color: var(--amber); font-weight: 650; }
+  .list .item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 4px; border: 0; border-radius: 7px; background: none; text-align: left; }
+  .list .item:hover { background: var(--hover); }
+  .list .item.cur { background: var(--amber-bg); }
+  .list .item .logo { width: 44px; height: 26px; border-radius: 5px; }
+  .list .item .logo .initials { font-size: 9px; }
+  .list .item .t { flex: 1; min-width: 0; }
+  .list .item b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list .item small { display: block; font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list .item .n { font-size: 10.5px; color: var(--text3); width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+  .actions .btn { height: 26px; font-size: 12px; padding: 0 10px; }
+  .hint { margin-top: 12px; font-size: 11px; color: var(--text3); }
+  kbd { font: 600 10.5px -apple-system; padding: 1px 5px; border-radius: 4px; background: var(--chip); color: var(--text2); }
+  .empty { text-align: center; padding: 24px 6px; color: var(--text2); }
+  .empty img { width: 64px; height: 64px; border-radius: 14px; margin-bottom: 8px; }
+  .empty b { display: block; font-size: 15px; color: var(--text); margin-bottom: 4px; }
+  .song { margin-top: 10px; padding: 10px; border-radius: 10px; background: var(--surface2); }
+  .song b { display: block; font-size: 13.5px; margin-top: 2px; }
+  .sleep { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+  .sleep button { border: 0; background: var(--chip); border-radius: 6px; height: 24px; padding: 0 8px; font-size: 11.5px; font-weight: 600; color: var(--text2); }
+  .sleep button.on { background: var(--amber); color: #1a1205; }
+</style>
+</head>
+<body>
+<div id="root"><div class="empty">…</div></div>
+<script src="common.js"></script>
+<script>
+/* global F */
+const esc = F.esc;
+let D = null;
+let tab = "guide";
+
+F.on("render", (d) => { D = d; draw(); });
+F.on("tab", (d) => { tab = d.tab === "list" ? "list" : "guide"; drawn = false; draw(); });
+setInterval(() => { if (D && !D.empty) draw(); }, 30000);
+
+function draw() {
+  const root = document.getElementById("root");
+  if (!D || D.empty) {
+    root.innerHTML = `<div class="empty"><img src="icon.svg" alt=""><b>Faraway</b>Free live TV and radio from around the world, with what's on.<br><br>
+      <button class="btn primary" data-act="open-window">${F.icon("globe")}Open Faraway</button><br><br>
+      <button class="btn" data-act="surprise">${F.icon("dice")}Surprise me</button></div>`;
+    return;
+  }
+  const t = Date.now();
+  if (D.kind === "radio") return drawRadio(root, t);
+  const ch = D.channel;
+  const place = ch.place || {};
+  const progs = D.sched[ch.key];
+  const [now, next] = F.nowNext(progs, t);
+  const l = D.list || { items: [], index: 0 };
+  const stateLine = D.phase === "loading" ? `<span class="dot loading"></span>Tuning in…` : D.phase === "off-air" ? `<span class="dot off"></span>Not on air right now`
+    : `<span class="dot"></span>Live`;
+  let html = `<div class="who">${F.logo(ch.logo, ch.name)}<div class="t"><b>${esc(ch.name)}</b>
+      <div class="muted">${place.flag || ch.flag || ""} ${esc(place.name || "")}${place.tz ? " · " + F.clock(place.tz) : ""}</div></div>
+      ${ch.key ? F.star(ch.fav, `data-act="fav"`) : ""}</div>
+    <div class="meta">${F.quality(ch.height)}${ch.part ? `<span class="chip amber">Part-time</span>` : ""}${ch.geo ? `<span class="chip">Locked</span>` : ""}
+      <span class="chip">${l.index + 1} of ${l.items.length}${l.title ? " · " + esc(l.title) : ""}</span>
+      ${D.captions.available ? `<button class="chip ${D.captions.on ? "teal" : ""}" style="border:0" data-act="captions" title="Subtitles and captions">CC ${D.captions.on ? "on" : "off"}</button>` : ""}</div>
+    <div class="state">${stateLine}</div>
+    <div class="seg"><button class="${tab === "guide" ? "on" : ""}" data-act="tab" data-tab="guide">What's on</button><button class="${tab === "list" ? "on" : ""}" data-act="tab" data-tab="list">Channels</button></div>`;
+  if (tab === "guide") {
+    if (now) html += `<div class="now"><div class="eyebrow">Now · ${F.time(now.s)}–${F.time(now.e)}</div><b>${esc(now.t)}</b>
+      <div class="bar"><i style="width:${Math.round(F.progress(now, t) * 100)}%"></i></div><div class="row"><span>${now.c ? esc(now.c) : ""}</span><span>${F.minutesLeft(now, t)}</span></div>
+      ${now.d ? `<div class="d">${esc(now.d)}</div>` : ""}</div>`;
+    else html += `<div class="now"><div class="eyebrow">Now</div><b>${progs === "ranOut" ? "No guide right now" : Array.isArray(progs) ? "Nothing listed now" : "No guide for this channel"}</b>
+      <div class="d">${Array.isArray(progs) || progs === "ranOut" ? "" : "Many smaller channels have no guide anywhere. The big news channels, Vietnam's and the free streaming channels mostly do."}</div></div>`;
+    if (next) html += `<div class="nextp"><span class="eyebrow">Next</span> ${F.time(next.s)} · ${esc(next.t)}</div>`;
+    if (Array.isArray(progs) && progs.length > 1) {
+      const today = progs.filter((p) => p.e > t - 2 * 3600000).slice(0, 40);
+      html += `<div class="day"><div class="eyebrow" style="margin-bottom:4px">Today and tonight</div>${today.map((p) =>
+        `<div class="p${p.e <= t ? " past" : ""}${p.s <= t && p.e > t ? " cur" : ""}" title="${esc(p.d || "")}"><span>${F.time(p.s)}</span><div>${esc(p.t)}</div></div>`).join("")}</div>`;
+    }
+  } else {
+    html += listHtml(l, t);
+  }
+  html += `<div class="actions"><button class="btn" data-act="zap" data-step="-1">${F.icon("prev")}Previous</button><button class="btn" data-act="zap" data-step="1">Next${F.icon("next")}</button>
+    ${D.phase === "off-air" ? `<button class="btn primary" data-act="retry">${F.icon("refresh")}Try again</button>` : ""}
+    <button class="btn" data-act="open-window">${F.icon("window")}Faraway</button></div>
+    <div class="hint"><kbd>↑</kbd> <kbd>↓</kbd> change channel in this window · <kbd>⌘I</kbd> shows what's on</div>`;
+  root.innerHTML = html;
+  const cur = root.querySelector(".item.cur");
+  if (cur && tab === "list" && !drawn) { cur.scrollIntoView({ block: "center" }); drawn = true; }
+}
+let drawn = false;
+
+function listHtml(l, t) {
+  return `<div class="list">${l.items.map((it, i) => {
+    const nn = D.nowNext[it.key];
+    const now = Array.isArray(nn) ? nn[0] : null;
+    return `<button class="item${i === l.index ? " cur" : ""}" data-act="watch" data-key="${esc(it.key || "")}" data-uuid="${esc(it.uuid || "")}">
+      <span class="n">${i + 1}</span>${F.logo(it.logo || it.favicon, it.name)}<span class="t"><b>${esc(it.name)}</b><small>${now ? esc(now.t) : (it.flag || "")}</small></span></button>`;
+  }).join("")}</div>`;
+}
+
+function drawRadio(root, t) {
+  const st = D.station;
+  const place = st.place || {};
+  const l = D.list || { items: [], index: 0 };
+  const stateLine = D.phase === "loading" ? `<span class="dot loading"></span>Tuning in…` : D.phase === "off-air" ? `<span class="dot off"></span>Not on air right now` : `<span class="dot"></span>Playing`;
+  const left = D.sleepAt ? Math.max(1, Math.round((D.sleepAt - t) / 60000)) : 0;
+  root.innerHTML = `<div class="who">${F.logo(st.favicon, st.name)}<div class="t"><b>${esc(st.name)}</b>
+      <div class="muted">${place.flag || ""} ${esc(place.name || "")}${place.tz ? " · " + F.clock(place.tz) : ""}</div></div>${F.star(st.fav, `data-act="fav"`)}</div>
+    <div class="meta">${(st.genres || []).slice(0, 3).map((g) => `<span class="chip">${esc(g)}</span>`).join("")}${st.codec ? `<span class="chip">${esc(st.codec)}${st.bitrate ? " " + st.bitrate : ""}</span>` : ""}
+      <span class="chip">${l.index + 1} of ${l.items.length}</span></div>
+    <div class="state">${stateLine}</div>
+    <div class="song"><div class="eyebrow">On air</div><b>${D.songTitle ? esc(D.songTitle) : "The station doesn't say"}</b></div>
+    <div class="eyebrow" style="margin-top:12px">Sleep timer</div>
+    <div class="sleep">${[0, 15, 30, 60, 90].map((m) => `<button class="${(m === 0 && !D.sleepAt) ? "" : ""}" data-act="sleep" data-m="${m}">${m ? m + " min" : "Off"}</button>`).join("")}</div>
+    ${left ? `<div class="hint">Fades out in ${left} min</div>` : ""}
+    <div class="seg"><button class="on">Stations</button></div>${listHtml(l, t)}
+    <div class="actions"><button class="btn" data-act="open-window">${F.icon("window")}Faraway</button></div>`;
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const a = el.dataset.act;
+  if (a === "tab") { tab = el.dataset.tab; drawn = false; draw(); }
+  else if (a === "watch") F.send("watch", { key: el.dataset.key || null, uuid: el.dataset.uuid || null });
+  else if (a === "fav") F.send("fav");
+  else if (a === "captions") F.send("captions", { on: !D.captions.on });
+  else if (a === "sleep") F.send("sleep", { minutes: +el.dataset.m });
+  else if (a === "zap") F.send("zap", { step: +el.dataset.step });
+  else F.send(a);
+});
+
+F.send("ready");
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "Faraway",
+  "identifier": "com.lennoxmeldrum.faraway",
+  "version": "1.0.0",
+  "ghVersion": 1,
+  "description": "Free live TV and radio from around the world. Pick a part of the world, then a country and a channel, with what's on now and next, a guide grid and favourites; Up and Down change channel. Channels from iptv-org, radio from Radio Browser, guides from epgshare01, open-epg and i.mjh.nz. An open-source plugin inspired by famelack.com, not affiliated with it.",
+  "author": {
+    "name": "Lennox Meldrum",
+    "url": "https://github.com/lennoxmeldrum"
+  },
+  "entry": "main.js",
+  "globalEntry": "global.js",
+  "preferencesPage": "prefs.html",
+  "preferenceDefaults": {
+    "captions": false,
+    "showLocked": true,
+    "showPartTime": true,
+    "radioClicks": true,
+    "openAtLaunch": false
+  },
+  "sidebarTab": {
+    "name": "Faraway"
+  },
+  "permissions": ["network-request", "show-osd", "video-overlay", "file-system"],
+  "allowedDomains": ["*"]
+}

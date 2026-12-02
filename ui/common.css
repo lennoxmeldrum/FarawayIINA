@@ -1,0 +1,95 @@
+/* Faraway's colours on the Mac: the TV app's night sky, teal and amber in dark mode, and a paper version in light. */
+:root {
+  color-scheme: light dark;
+  --bg: #f5f3ee;
+  --bg2: #ecebe5;
+  --surface: #ffffff;
+  --surface2: rgba(11, 18, 32, 0.045);
+  --hover: rgba(11, 18, 32, 0.06);
+  --line: rgba(11, 18, 32, 0.1);
+  --text: #0b1220;
+  --text2: #46566c;
+  --text3: #7a879a;
+  --amber: #b86b00;
+  --amber-bg: rgba(255, 180, 84, 0.22);
+  --teal: #0b827a;
+  --live: #d63c42;
+  --logo-card: #eef1f5;
+  --logo-card-dark: #1c2a40;
+  --chip: rgba(11, 18, 32, 0.07);
+  --shadow: 0 1px 2px rgba(11, 18, 32, 0.08), 0 4px 14px rgba(11, 18, 32, 0.06);
+  --focus: #ffb454;
+  --radius: 10px;
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #070c16;
+    --bg2: #0b1322;
+    --surface: #101a2a;
+    --surface2: rgba(255, 255, 255, 0.05);
+    --hover: rgba(255, 255, 255, 0.07);
+    --line: rgba(255, 255, 255, 0.08);
+    --text: #eef3fa;
+    --text2: #a3b3c8;
+    --text3: #6f8199;
+    --amber: #ffb454;
+    --amber-bg: rgba(255, 180, 84, 0.16);
+    --teal: #5fd0c8;
+    --live: #ff5a5f;
+    --logo-card: #eef1f5;
+    --logo-card-dark: #1c2a40;
+    --chip: rgba(255, 255, 255, 0.08);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; color: var(--text); }
+button { font: inherit; color: inherit; }
+img { -webkit-user-drag: none; }
+.muted { color: var(--text2); }
+.faint { color: var(--text3); }
+.eyebrow { font-size: 10.5px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 5px;
+  background: var(--chip); color: var(--text2); font-size: 10.5px; font-weight: 600; white-space: nowrap;
+}
+.chip.amber { background: var(--amber-bg); color: var(--amber); }
+.chip.live { background: color-mix(in srgb, var(--live) 16%, transparent); color: var(--live); }
+.chip.teal { background: color-mix(in srgb, var(--teal) 16%, transparent); color: var(--teal); }
+
+.logo {
+  display: flex; align-items: center; justify-content: center; overflow: hidden; flex: none;
+  background: var(--logo-card); border-radius: 8px;
+}
+.logo.dark { background: var(--logo-card-dark); }
+.logo img { max-width: 84%; max-height: 78%; object-fit: contain; }
+.logo .initials { font-weight: 800; color: #5b6b80; letter-spacing: -0.02em; }
+
+.bar { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--amber); border-radius: 2px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 7px; border: 0;
+  background: var(--chip); color: var(--text); font-weight: 600; cursor: default;
+}
+.btn:hover { background: var(--hover); }
+.btn.primary { background: var(--amber); color: #1a1205; }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn svg { width: 15px; height: 15px; }
+
+.star { border: 0; background: none; padding: 2px; color: var(--text3); cursor: default; line-height: 0; }
+.star svg { width: 16px; height: 16px; }
+.star.on { color: var(--amber); }
+.star.on svg path { fill: currentColor; }
+
+.seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--chip); }
+.seg button { border: 0; background: none; height: 24px; padding: 0 14px; border-radius: 6px; font-weight: 600; color: var(--text2); }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
