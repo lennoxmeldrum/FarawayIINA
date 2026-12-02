@@ -65,15 +65,16 @@ Referer and User-Agent.
 
 ## Share it
 
-- **A file**: `./install.sh --pack` writes `Faraway.iinaplgz` (IINA's own `iina-plugin pack <folder>` makes the same
-  thing; the current one is `~/Desktop/Apps/FarawayIINA.iinaplgz`). Send it; in IINA 1.5 or later, double-click it (or
-  drag it onto IINA), check the permissions and install, then turn Faraway on in Settings › Plugins if it's off. A new
-  version means sending a new file.
-- **From GitHub, with updates**: needs this repo public (it's private). Then IINA › Settings › Plugins › Install from
-  GitHub with `lennoxmeldrum/FarawayIINA`. Add `"ghRepo": "lennoxmeldrum/FarawayIINA"` to `Info.json` and attach the
-  `.iinaplgz` to a GitHub release (IINA installs that instead of the whole repo, screenshots and all); raising
-  `ghVersion` on `main` makes IINA offer the update.
-- **IINA's plugin store**: a pull request adding Faraway to `plugins.json` in iina/iina, once the repo is public.
+- **From GitHub, with updates** (the easy way): in IINA 1.5 or later, Settings › Plugins › Install from GitHub,
+  then `lennoxmeldrum/FarawayIINA`. IINA installs the `.iinaplgz` attached to the latest
+  [release](https://github.com/lennoxmeldrum/FarawayIINA/releases) and offers each new version as it comes.
+- **A file**: send the `.iinaplgz` from the latest release (or `~/Desktop/Apps/FarawayIINA.iinaplgz`). Double-click
+  it, or drag it onto IINA, check the permissions and install. It also picks up updates from GitHub, since
+  `Info.json` names the repo.
+- **A new version**: raise `version` and `ghVersion` in `Info.json`, commit and push to `main` (IINA compares
+  `ghVersion` there), then `tools/release.sh "what changed"` packs the plugin with IINA's own `iina-plugin pack` and
+  publishes the release.
+- Not in IINA's plugin store yet: that's a pull request adding Faraway to `plugins.json` in iina/iina.
 
 ## Working on it
 
