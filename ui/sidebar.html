@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="common.css">
 <style>
-  html, body { background: transparent; }
-  body { padding: 12px 12px 20px; user-select: none; -webkit-user-select: none; cursor: default; }
+  /* IINA's sidebar is see-through glass over the picture, so a bright or dark picture behind it would swallow the text:
+     the page brings its own panel, in both looks. */
+  :root { --panel: rgba(246, 244, 239, 0.93); }
+  @media (prefers-color-scheme: dark) { :root { --panel: rgba(9, 14, 26, 0.86); } }
+  html { background: transparent; }
+  body { min-height: 100vh; background: var(--panel); padding: 12px 12px 20px; user-select: none; -webkit-user-select: none; cursor: default; }
   .who { display: flex; gap: 10px; align-items: center; }
   .who .logo { width: 84px; height: 48px; }
   .who .t { flex: 1; min-width: 0; }

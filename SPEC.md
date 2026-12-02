@@ -55,8 +55,9 @@ As in Faraway on the TV (its SPEC.md has the reasoning behind each rule), adapte
 - **Favourites**: stars on channels, stations and countries. Channels as cards with flag, local time, now and next;
   their own guide grid; radio favourites; recently watched (20).
 - **Radio** (Radio Browser): the same parts of the world with station counts, a country's stations most listened first
-  (up to 400) with genre filters, a station plays in the Faraway player with the song it announces (ICY titles) in the
-  sidebar and the Faraway window, a sleep timer (15, 30, 60, 90 minutes) that fades out and pauses. Plays are reported
+  (up to 400) with genre filters, a station plays in the Faraway player with a card over the picture (logo, name,
+  country and time, genres, the song it announces from its ICY titles, moving bars while it plays), the song also in
+  the sidebar and the Faraway window, a sleep timer (15, 30, 60, 90 minutes) that fades out and pauses. Plays are reported
   to Radio Browser unless switched off.
 - **Search**: places (names and capitals, accents folded), channels (names and alternative names), programmes on now
   or later, and radio stations.
@@ -89,7 +90,7 @@ As in Faraway on the TV (its SPEC.md has the reasoning behind each rule), adapte
 ## How it's built
 
 - `Info.json`: name, identifier `com.lennoxmeldrum.faraway`, main entry `main.js`, global entry `global.js`, sidebar
-  tab "Faraway", preferences page `prefs.html`, permissions (network-request, show-osd, video-overlay, file-system),
+  tab "Faraway", preferences page `prefs.html`, permissions (network-request, video-overlay, file-system),
   allowed domains `*` (streams come from anywhere).
 - `global.js`, the **global entry** (one per IINA): the catalogue, guide, radio, health, favourites and recents
   (`@data/library.json`), the Faraway window (a standalone window with `ui/window.html`), the Plugin menu (Open
@@ -106,6 +107,25 @@ As in Faraway on the TV (its SPEC.md has the reasoning behind each rule), adapte
 
 - `loadFile()` on a standalone window, sidebar or overlay **clears every `onMessage` handler registered before it**.
   Register handlers after loading.
+- The **overlay** is created hidden and is marked loaded only on the next turn of the main queue after `loadFile()`;
+  until then `overlay.onMessage()`, `show()` and `postMessage()` are silently ignored, and a hidden web view doesn't
+  load its page. Faraway attaches the overlay's handlers, shows it and says hello 300 ms after loading; the page
+  answers "ready". (The overlay is transparent and lets clicks through unless `setClickable(true)`.)
+- WebKit stops painting the web views of a window that's completely covered (the Faraway window is bigger than the
+  player), so window captures of a covered player show an empty sidebar and no banner. In test runs the player
+  floats (`core.window.ontop`) and plays muted; in normal use it's only a picture of a hidden window.
+- WebKit doesn't run CSS transitions in IINA's overlay page (it counts as hidden), and neither `core.window.sidebar`
+  nor the page-visibility API reports a plugin's sidebar tab. The banner shows and hides without a fade; the overlay
+  makes room for the sidebar from the plugin's own record of opening it.
+- IINA's "resume playback" saves settings per file and puts them back: a per-file `aid=no` on the dark picture came
+  back and stuck to the next station, which then loaded with no audio track and failed ("No video or audio streams
+  selected"). Every entry now loads with `aid=auto` and `resume-playback=no`.
+- After a stream fails, mpv can leave the last channel's frame on screen even while it shows the dark picture, so
+  the overlay draws its own dark backdrop behind "Not on air" and the radio card.
+- A player whose first file is audio only opens in IINA's music mode (its mini player, which shows the Faraway tab);
+  a station played in a window already showing TV stays in that window with the radio card.
+- IINA's sidebar is see-through glass over the picture in both themes, so a page with plain text is unreadable over a
+  bright or dark picture: the sidebar page brings its own panel colour.
 - Messages between the global entry and a player are delivered synchronously into the other plugin instance's
   JavaScriptCore VM. A reply sent straight back re-enters the first VM mid-call, and **IINA crashes** in JSC's garbage
   collector (`Heap::requestCollection`, EXC_BREAKPOINT) when a collection happens there. Every cross-instance message
@@ -140,7 +160,7 @@ As in Faraway on the TV (its SPEC.md has the reasoning behind each rule), adapte
 
 ## Testing
 
-- `node --test test/` with `FARAWAY_DATA` pointing at real copies of the lists and guides: the catalogue (11,269
+- `node --test` with `FARAWAY_DATA` pointing at real copies of the lists and guides: the catalogue (11,269
   channels; Vietnam 106 with VTV2 before VTV10), VN1 read with the +0700 fix (78 of Vietnam's 106 channels with
   something on now), the UK's 23 MB guide in slices, and an i.mjh.nz file through the Mac-built table.
 - `tools/snapshots.sh light|dark` walks every screen in one IINA session (test switches in `global.js`) and saves the
@@ -148,4 +168,53 @@ As in Faraway on the TV (its SPEC.md has the reasoning behind each rule), adapte
 
 ## Build notes (2 December 2026)
 
-Filled in below as tested.
+**IINA**: 1.5.2 installed with Homebrew's cask (`brew install --cask iina`), after checking that the cask downloads
+from dl.iina.io with the same SHA-256 as the official GitHub release v1.5.2
+(`59f72c0c…7134b17`); notarized, Developer ID of IINA's developer. It updates itself (Sparkle).
+
+**Tested in IINA on this Mac** (macOS 27, Apple Silicon), driven by `tools/snapshots.sh` with no clicks, while the
+Mac was very busy (load average 400 to 1,000 from other work), so IINA was slow to start but everything ran:
+
+- The catalogue: 11,269 channels in 188 countries from iptv-org's lists, rebuilt in IINA and saved (4 MB).
+- Parts of the world with counts and flags; South-East Asia's countries with their time; Vietnam's page (106
+  channels, 87 with a guide), categories, real logos, white logos on a dark card (ABC News), what's on now with a
+  progress bar and next.
+- Vietnam's guide grid, 8 pm to 10:30 pm, with the red line at now. **VN1's fix checked against the picture**: at
+  8:37 pm VTV1 was showing the national foreign-information awards ceremony, which the guide listed for 8:00 to 9:00
+  pm; VTV4 carried the same ceremony, also as listed.
+- Search for "news" (channels, with their marks), Radio's parts of the world (68,000 stations in 233 countries),
+  Vietnam's stations, Settings.
+- Favourites: VTV1, VTV4, NHK World-Japan, France 24 · English, NBC News NOW and CNA with local times and now/next
+  (NHK, France 24 and CNA from SG1; NBC News NOW from i.mjh.nz once the US was asked for), and their own guide grid.
+- **Watching**: VTV1 played in a Faraway player window. Its first stream (dethich.pw) didn't open; mpv went on to the
+  next one by itself, with no IINA alert. The sidebar showed the channel, "Live", now (22 minutes left), next and the
+  evening's programmes. The window was set to 1024×576, centred.
+- Next channel (the window's ⏭, the same as Down in the player): VTV1 → VTV4, "75 of 106 · Vietnam", the guide
+  following. The sidebar's Channels list with what's on, scrolled to the current channel.
+- **Not on air**: Lao SV TV (its only stream gives 404): the stream failed, the dark picture came up, the sidebar said
+  "Not on air right now" with Try again; IINA kept the window open and showed no alert.
+- Radio: Vietnam's most listened station (RFI Tiếng Việt, MP3 64 kbps) played in the Faraway player, "1 of 36".
+- The bar of what's playing in the Faraway window ("VTV1 · Playing").
+- The banner over the picture after a channel change (VTV7: flag, local time, 720p, "74 of 106 in Vietnam", Now with
+  progress and minutes left, Next), beside the sidebar; "Not on air" with Try again and Next channel on the dark
+  backdrop; the radio card (RFI Tiếng Việt playing, "The station doesn't say what's playing"); a radio-only player in
+  IINA's music mode.
+- Surprise me: France 24 · English, playing, with its guide from SG1.
+- All of it in light and dark (`docs/screenshots/*-light.png`, `*-dark.png`), driven by `tools/snapshots.sh`.
+
+Bugs found and fixed while testing: IINA crashing on synchronous replies between the global and player scripts; web
+view handlers wiped by `loadFile()`; the overlay's handlers ignored before IINA marked it loaded; the banner's fade
+never running; the sidebar's text unreadable over the picture; a station failing after the dark picture's settings
+were resumed; guides unpacked minutes late by `utils.exec`; IINA closing the window on a dead stream.
+
+Capturing windows on a very busy Mac was itself flaky: WebKit stops painting a window that's completely covered or
+when the display sleeps, which leaves the sidebar and overlay blank in a capture. The test mode floats the player
+for that reason; a picture taken while the display slept is just an old frame.
+
+**Not tested yet**: Up and Down pressed on the keyboard (the same code path as the window's buttons, but the key
+handling itself wasn't pressed, since that needs computer use); clicks in the windows (everything was driven through
+the test switches, which call the same functions the clicks do); a song title from a station that sends one; the
+sleep timer running out; the captions switch on a stream with captions; the daily catalogue refresh (the first runs
+a day after this one); the guide's three-hourly refresh; the sidebar closed by hand (the overlay keeps its room for
+it); light and dark switching while IINA runs; a Mac with another language or 24-hour time; an Intel Mac. Stopping
+the player and playing again (a new player window) was tested.

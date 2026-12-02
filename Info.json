@@ -21,6 +21,6 @@
   "sidebarTab": {
     "name": "Faraway"
   },
-  "permissions": ["network-request", "show-osd", "video-overlay", "file-system"],
+  "permissions": ["network-request", "video-overlay", "file-system"],
   "allowedDomains": ["*"]
 }

@@ -19,19 +19,27 @@ dead="${FARAWAY_DEAD_CHANNEL:-LaoSVTV.vn}"
 
 say() { printf '%s\n' "$*" >&2; }
 send() { printf '%s\n' "$@" > "$data/test.txt"; for _ in $(seq 1 60); do [ -e "$data/test.txt" ] || return 0; sleep 1; done; say "IINA didn't pick up: $*"; }
-wid() { "$cache/windows" IINA | awk -F$'\x1f' -v want="$1" '$2==0 && $3==1 && $4!="" && $5>=300 { faraway = index($4, "Faraway — ") == 1; if ((want == "window") == faraway) { print $1; exit } }'; }
+# A window's id: on screen first; else one macOS calls off screen (another window over it), which screencapture -l
+# still captures.
+wid() { "$cache/windows" IINA | awk -F$'\x1f' -v want="$1" '$2>=0 && $2<=3 && $4!="" && $5>=300 { f = index($4, "Faraway — ") == 1; other = !f && index($4, " — ") > 0; if (!other && (want == "window") == f) { if ($3 == 1) { print $1; found = 1; exit } else if (!off) off = $1 } } END { if (!found && off) print off }'; }
 shot() { # $1 window|player, $2 name
   local id; id="$(wid "$1")"
   if [ -z "$id" ]; then say "no $1 window for $2"; return; fi
   screencapture -x -o -l"$id" "$out/$2-$look.png" && say "$out/$2-$look.png"
 }
 
-# Start IINA in the asked-for look, with the Faraway window open.
-SNAP_OUT="$cache/start" "$here/tools/snapshot.sh" "$look" start "home" 4 >/dev/null 2>&1 &
+# Start IINA in the asked-for look, with the Faraway window open. IINA's own theme is read live, so it stays set for
+# the whole walk and is put back at the end.
+old_theme="$(defaults read com.colliderli.iina themeMaterial 2>/dev/null || true)"
+put_back() {
+  defaults delete com.colliderli.iina NSRequiresAquaSystemAppearance >/dev/null 2>&1 || true
+  if [ -n "$old_theme" ]; then defaults write com.colliderli.iina themeMaterial -int "$old_theme"; else defaults delete com.colliderli.iina themeMaterial >/dev/null 2>&1 || true; fi
+}
+trap put_back EXIT
+SNAP_KEEP_LOOK=1 SNAP_OUT="$cache/start" "$here/tools/snapshot.sh" "$look" start "home" 4 >/dev/null 2>&1 &
 starter=$!
 for _ in $(seq 1 240); do [ -n "$(wid window)" ] && break; sleep 1; done
 wait "$starter" || true
-# snapshot.sh puts IINA's look back as it exits; it applies at IINA's next start, so this session keeps its look.
 
 if [ "$only" = all ]; then
 send home;                      sleep 4;  shot window home
@@ -51,5 +59,6 @@ send "player:next";             sleep 25
 send "player:banner";           sleep 3;  shot player banner
 send "sidebar:list";            sleep 3;  shot player sidebar-list
 send "sidebar:guide" "play:$dead"; sleep 75; shot player off-air
-send "station:VN";              sleep 30; shot player radio-playing; shot window radio-window
+send "station:VN";              sleep 30; shot player radio-playing; send "radio:VN"; sleep 3; shot window radio-window
+send "surprise";                sleep 45; shot player surprise
 say done

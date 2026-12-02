@@ -30,6 +30,16 @@ player can't.
 - **Search** for channels, programmes, stations and places ("Ha Noi", "Hà Nội" and "Hanoi" alike), and **Surprise
   me**, a random channel that answered lately.
 
+## Screens
+
+| | |
+|---|---|
+| ![Parts of the world](docs/screenshots/home-dark.png) | ![Vietnam's channels](docs/screenshots/country-light.png) |
+| ![Vietnam's guide](docs/screenshots/guide-dark.png) | ![Favourites](docs/screenshots/favourites-light.png) |
+| ![Watching VTV1 with the Faraway tab](docs/screenshots/watching-dark.png) | ![The banner after changing channel](docs/screenshots/banner-light.png) |
+
+Every screen in light and dark is in [docs/screenshots](docs/screenshots) (`tools/snapshots.sh`).
+
 ## Install
 
 IINA 1.5 or later (`brew install --cask iina`). Then, in this folder:
@@ -49,14 +59,14 @@ Other ways:
 - `./install.sh --pack` also writes `Faraway.iinaplgz`, IINA's package, which IINA installs when it's opened.
 
 IINA asks plugins to declare what they use. Faraway asks for: network access (the lists, guides and streams, from any
-site, since streams come from everywhere), on-screen messages and the video overlay (the channel banner and "Not on
-air"), and file system access, which IINA requires for loading a channel's streams as one playlist with their own
+site, since streams come from everywhere), the video overlay (the channel banner, "Not on air" and the radio
+card), and file system access, which IINA requires for loading a channel's streams as one playlist with their own
 Referer and User-Agent.
 
 ## Working on it
 
 ```bash
-FARAWAY_DATA=/path/to/real/lists node --test test/
+FARAWAY_DATA=/path/to/real/lists node --test
 ```
 
 runs the shared logic (`lib/`) on real copies of iptv-org's lists and guide files.

@@ -1,5 +1,5 @@
 // Runs the plugin's lib/ on real copies of iptv-org's lists and guide files, the way the plugin does in IINA.
-// FARAWAY_DATA=<folder with channels.json … and epg_ripper_VN1.xml.gz …> node --test test/
+// FARAWAY_DATA=<folder with channels.json … and epg_ripper_VN1.xml.gz …> node --test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";

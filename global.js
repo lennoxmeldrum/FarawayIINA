@@ -666,6 +666,7 @@ function playChannel(ch, list, isSurprise) {
     nowNext: nowNext(items.map((x) => x.key)),
     settings: { captions: setting("captions") },
     surprise: !!isSurprise,
+    test: testing, // tests play silently, in a window that floats over the Faraway window
   });
 }
 
@@ -675,8 +676,9 @@ function playStation(st, list, title) {
   toPlayer("play", {
     kind: "radio",
     station: Object.assign({}, st, { place: placeInfo(st.country), fav: lib.favRadio.some((s) => s.uuid === st.uuid) }),
-    list: { title: title || placeInfo(st.country).name, items: list.map((s) => Object.assign({}, s, { flag: placeInfo(s.country).flag })), index: Math.max(0, list.findIndex((s) => s.uuid === st.uuid)) },
+    list: { title: title || placeInfo(st.country).name, items: list.map((s) => Object.assign({}, s, { flag: placeInfo(s.country).flag, place: placeInfo(s.country) })), index: Math.max(0, list.findIndex((s) => s.uuid === st.uuid)) },
     settings: { captions: false },
+    test: testing,
   });
 }
 

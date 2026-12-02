@@ -27,6 +27,7 @@ function offAirPath() {
   return utils.resolvePath(OFF_AIR);
 }
 
+let testMode = false;    // tools/snapshots.sh: muted, and the window floats so web views keep painting
 let state = null;        // { kind, channel | station, list, sched, nowNext, phase, entries, surprise, tries }
 let captions = false;    // the Settings choice; each channel starts with it
 let captionsNow = false; // this channel's switch
@@ -43,7 +44,15 @@ function send(view, name, obj) {
   view.postMessage(name, { j: JSON.stringify(obj === undefined ? null : obj).replace(/`/g, "\\u0060").replace(/\$/g, "\\u0024") });
 }
 function toSidebar(name, obj) { if (sidebarReady) send(sidebar, name, obj); }
-function toOverlay(name, obj) { if (overlayReady) send(overlay, name, obj); }
+function toOverlay(name, obj) {
+  if (!overlayReady) return;
+  // IINA's sidebar lies over the left of the picture: the overlay keeps its cards beside it while Faraway's tab shows.
+  // (Neither core.window.sidebar nor the page's visibility reports a plugin tab; Faraway knows when it opened it.)
+  if (sidebarVisible !== overlaySide) { overlaySide = sidebarVisible; send(overlay, "layout", { side: sidebarVisible }); }
+  send(overlay, name, obj);
+}
+let overlaySide = null;
+let sidebarVisible = false;
 // Sent from a fresh timer, never from inside a call: see toPlayer() in global.js (re-entering the other script's
 // JavaScriptCore VM mid-call crashes IINA).
 function toGlobal(name, data) { setTimeout(() => G.postMessage(name, data || {}), 0); }
@@ -66,16 +75,18 @@ function entriesFor(state) {
   if (state.kind === "tv") {
     const ch = state.channel;
     for (const s of ch.streams) {
-      const o = { "force-media-title": ch.name };
+      // aid=auto and no resume: IINA's "resume playback" remembers settings per file, and the dark picture's would
+      // otherwise carry over (a station once loaded with no audio track and failed).
+      const o = { "force-media-title": ch.name, aid: "auto", "resume-playback": "no" };
       if (s.ua) o["user-agent"] = s.ua;
       if (s.referrer) o.referrer = s.referrer;
       if (!captionsNow) o.sid = "no";
       out.push({ url: s.url, opts: o });
     }
   } else {
-    out.push({ url: state.station.url, opts: { "force-media-title": state.station.name, sid: "no" } });
+    out.push({ url: state.station.url, opts: { "force-media-title": state.station.name, sid: "no", aid: "auto", "resume-playback": "no" } });
   }
-  out.push({ url: offAirPath(), opts: { "force-media-title": state.kind === "tv" ? state.channel.name : state.station.name, "image-display-duration": "inf", sid: "no", aid: "no" } });
+  out.push({ url: offAirPath(), opts: { "force-media-title": state.kind === "tv" ? state.channel.name : state.station.name, "image-display-duration": "inf", "resume-playback": "no" } });
   return out;
 }
 
@@ -106,12 +117,16 @@ function comfortableWindow(aspect) {
     const y = sc ? sc.y + Math.round((sc.height - h) / 2) : f.y;
     core.window.frame = { x, y, width: w, height: h };
   } catch (e) { console.warn("window size: " + e); }
+  // WebKit stops painting web views in a window that's completely covered (the Faraway window is bigger), which left
+  // the sidebar and banner blank in test pictures; in tests the player floats instead.
+  if (testMode) try { core.window.ontop = true; } catch (e) { /* not loaded yet */ }
 }
 
 function start(s) {
   state = s;
   captionsNow = captions;
   state.phase = "loading";
+  hideOffAir();
   state.entries = entriesFor(state);
   load(state.entries);
   armWatchdog();
@@ -258,7 +273,7 @@ function radioCard() {
 
 function showOffAir() {
   overlay.setClickable(true);
-  toOverlay("off-air", { name: state.kind === "tv" ? state.channel.name : state.station.name });
+  toOverlay("off-air", { name: state.kind === "tv" ? state.channel.name : state.station.name, radio: state.kind === "radio" });
 }
 function hideOffAir() {
   overlay.setClickable(false);
@@ -310,10 +325,11 @@ function fadeOut() {
 
 on("play", (d) => {
   if (d.settings) captions = !!d.settings.captions;
+  if (d.test) { testMode = true; mpv.set("mute", true); }
   const s = { kind: d.kind, list: d.list, sched: d.sched || {}, nowNext: d.nowNext || {}, surprise: !!d.surprise, tries: state && d.surprise ? state.tries : 0 };
   if (d.kind === "tv") s.channel = d.channel; else s.station = d.station;
   start(s);
-  if (!shownSidebar) { shownSidebar = true; setTimeout(() => sidebar.show(), 1200); }
+  if (!shownSidebar) { shownSidebar = true; setTimeout(() => { sidebar.show(); sidebarVisible = true; }, 1200); }
 });
 let shownSidebar = false;
 
@@ -341,7 +357,7 @@ on("command", (d) => {
   else if (d.cmd === "stop") core.stop();
   else if (d.cmd === "show") core.window.miniaturized = false;
   else if (d.cmd === "banner") { showBanner(); clearTimeout(bannerTimer); } // tests: keep it up for a picture
-  else if (d.cmd === "sidebar") { sidebar.show(); toSidebar("tab", { tab: d.tab }); }
+  else if (d.cmd === "sidebar") { sidebar.show(); sidebarVisible = true; toSidebar("tab", { tab: d.tab }); }
 });
 
 function askNowNext(withCurrent) {
@@ -355,7 +371,13 @@ function askNowNext(withCurrent) {
 event.on("iina.window-loaded", () => {
   sidebar.loadFile("ui/sidebar.html");
   attachViewHandlers(sidebar);
-  if (managed) { overlay.loadFile("ui/overlay.html"); attachViewHandlers(overlay); }
+  if (managed) {
+    overlay.loadFile("ui/overlay.html");
+    // IINA marks the overlay loaded only after loadFile() returns (on the next turn of the main queue), ignores
+    // onMessage() and show() until then, and creates it hidden. So a moment later: attach the handlers, show it
+    // (transparent, letting clicks through until "Not on air") and ask the page to say it's ready.
+    overlayKick(0);
+  }
 });
 
 if (managed) {
@@ -391,6 +413,21 @@ if (managed) {
   menu.addItem(menu.item("What's On", () => showBanner(), { keyBinding: "Meta+i" }));
 }
 
+/**
+ * Until the overlay page says it's ready: (again) attach its handlers, show it and say hello, every second for a while.
+ * IINA ignores these until it has marked the overlay loaded, which can take a moment on a busy Mac.
+ */
+function overlayKick(tries) {
+  setTimeout(() => {
+    if (overlayReady) return;
+    attachViewHandlers(overlay);
+    overlay.show();
+    overlay.postMessage("hello", {});
+    if (tries === 5) console.log("the overlay hasn't answered yet");
+    if (tries < 20) overlayKick(tries + 1);
+  }, tries ? 1000 : 300);
+}
+
 // From the sidebar and the overlay. IINA's loadFile() clears the handlers registered before it, so they're attached
 // right after each view is loaded.
 const viewHandlers = { sidebar: [], overlay: [] };
@@ -401,6 +438,7 @@ function attachViewHandlers(view) {
   }
 }
 onView(sidebar, "ready", () => { sidebarReady = true; render(); if (state) askNowNext(); });
+
 onView(sidebar, "watch", (d) => {
   if (!state || !state.list) return;
   const i = state.list.items.findIndex((x) => (x.key && x.key === d.key) || (x.uuid && x.uuid === d.uuid));
@@ -417,8 +455,13 @@ onView(sidebar, "open-window", () => toGlobal("open-window", {}));
 onView(sidebar, "surprise", () => toGlobal("surprise", {}));
 onView(sidebar, "retry", () => { if (state) start(Object.assign({}, state)); });
 onView(sidebar, "zap", (d) => zap(d.step || 1));
-// IINA marks the overlay loaded only after loadFile() returns, so it's shown once the page says it's ready.
-onView(overlay, "ready", () => { overlayReady = true; overlay.show(); radioCard(); });
+onView(overlay, "ready", () => {
+  if (overlayReady) return;
+  overlayReady = true;
+  overlay.show();
+  radioCard();
+  if (state && state.phase === "off-air") showOffAir();
+});
 onView(overlay, "retry", () => { if (state) { hideOffAir(); start(Object.assign({}, state)); } });
 onView(overlay, "next", () => { hideOffAir(); zap(1); });
 

@@ -36,7 +36,8 @@ else
   defaults delete com.colliderli.iina NSRequiresAquaSystemAppearance >/dev/null 2>&1 || true
   defaults write com.colliderli.iina themeMaterial -int 0
 fi
-trap restore EXIT
+# tools/snapshots.sh keeps the look for its whole session and puts it back itself.
+[ -n "${SNAP_KEEP_LOOK:-}" ] || trap restore EXIT
 printf '%s\n' "$switch" > "$data/test.txt"
 open -a IINA
 # Wait for the window the switch asks for (IINA can be slow to start on a busy Mac), then give it time to fill in.
@@ -49,7 +50,7 @@ sleep "$wait"
 
 n=0
 while IFS=$'\x1f' read -r id layer on title w h; do
-  [ "$layer" = 0 ] && [ "$on" = 1 ] && [ -n "$title" ] && [ "${w%.*}" -ge 300 ] || continue
+  [ "$layer" -le 3 ] && [ -n "$title" ] && case "$title" in *" — "*) [ "${title#Faraway — }" != "$title" ] ;; *) true ;; esac && [ "${w%.*}" -ge 300 ] || continue
   n=$((n + 1))
   kind=player; case "$title" in "Faraway — "*) kind=window ;; esac
   file="$out/$name-$kind-$look.png"
