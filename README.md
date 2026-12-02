@@ -63,6 +63,18 @@ site, since streams come from everywhere), the video overlay (the channel banner
 card), and file system access, which IINA requires for loading a channel's streams as one playlist with their own
 Referer and User-Agent.
 
+## Share it
+
+- **A file**: `./install.sh --pack` writes `Faraway.iinaplgz` (IINA's own `iina-plugin pack <folder>` makes the same
+  thing; the current one is `~/Desktop/Apps/FarawayIINA.iinaplgz`). Send it; in IINA 1.5 or later, double-click it (or
+  drag it onto IINA), check the permissions and install, then turn Faraway on in Settings › Plugins if it's off. A new
+  version means sending a new file.
+- **From GitHub, with updates**: needs this repo public (it's private). Then IINA › Settings › Plugins › Install from
+  GitHub with `lennoxmeldrum/FarawayIINA`. Add `"ghRepo": "lennoxmeldrum/FarawayIINA"` to `Info.json` and attach the
+  `.iinaplgz` to a GitHub release (IINA installs that instead of the whole repo, screenshots and all); raising
+  `ghVersion` on `main` makes IINA offer the update.
+- **IINA's plugin store**: a pull request adding Faraway to `plugins.json` in iina/iina, once the repo is public.
+
 ## Working on it
 
 ```bash
